@@ -1,0 +1,6 @@
+# Commits that only reformat code. GitHub's blame view skips these
+# automatically. For local git blame, run once per clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# 🎨 Format codebase with swift-format
+c05a5c5ae188d2ca2c8e29c915a8c2661f7c0c7f

@@ -78,8 +78,9 @@ enum TD {
         static let fullLogo = "td-full-logo"
         /// Red chevron used as a menu/disclosure glyph.
         static let menuIcon = "menu-icon"
-        static let tdBytesQR = "tdbytes-qr"
         static let tdBytesLocation = "tdbytes-location"
+        /// Vipps' own "Fortsett med Vipps" button artwork.
+        static let vippsButton = "vipps-button"
         static let discordInvite = "IFI-discord-invite"
     }
 

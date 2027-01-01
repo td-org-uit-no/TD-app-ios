@@ -90,8 +90,6 @@ struct KioskSuggestionsView: View {
 
         do {
             suggestions = try await APIClient.shared.kioskSuggestions()
-        } catch APIError.unauthorized {
-            errorMessage = "Du har ikke de nødvendige rettighetene"
         } catch {
             errorMessage = (error as? APIError)?.errorDescription ?? "Noe gikk galt"
         }

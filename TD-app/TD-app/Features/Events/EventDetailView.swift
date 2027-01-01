@@ -295,8 +295,8 @@ struct EventDetailView: View {
             isJoined = true
             return nil
         } catch {
-            // The API returns useful detail here — "Event registration is not
-            // open", "User already joined", "Event is full" — so surface it.
+            // The API says why here — registration not open, already joined —
+            // so surface it.
             return (error as? APIError)?.errorDescription ?? error.localizedDescription
         }
     }

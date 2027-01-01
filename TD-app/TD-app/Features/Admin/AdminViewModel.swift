@@ -213,9 +213,6 @@ final class AdminViewModel {
         guard let apiError = error as? APIError else {
             return error.localizedDescription
         }
-        if case .unauthorized = apiError {
-            return "Du har ikke administratortilgang."
-        }
         return apiError.errorDescription ?? "Noe gikk galt."
     }
 }

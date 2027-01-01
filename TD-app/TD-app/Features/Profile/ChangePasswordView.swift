@@ -194,20 +194,10 @@ struct ChangePasswordView: View {
         }
     }
 
-    /// The API's own strings are English and, for a wrong password, terse
-    /// ("Wrong password"). Translate the two cases the user can actually hit.
+    /// The API's own message, such as a wrong current password or a weak new
+    /// one.
     private func message(for error: Error) -> String {
-        let fallback = "Kunne ikke endre passordet."
-        guard let apiError = error as? APIError else { return fallback }
-
-        if case .server(let status, _) = apiError {
-            switch status {
-            case 403: return "Feil nåværende passord."
-            case 400: return "Det nye passordet er ikke sterkt nok."
-            default: break
-            }
-        }
-        return apiError.errorDescription ?? fallback
+        (error as? APIError)?.errorDescription ?? "Kunne ikke endre passordet."
     }
 }
 

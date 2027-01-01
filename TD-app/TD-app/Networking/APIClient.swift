@@ -27,29 +27,52 @@ nonisolated enum APIEnvironment {
 }
 
 nonisolated enum APIError: LocalizedError {
-    case unauthorized
-    case notFound
+    case unauthorized(detail: String? = nil)
+    case notFound(detail: String? = nil)
     case server(status: Int, detail: String?)
     case decoding(underlying: Error)
     case transport(underlying: Error)
 
+    /// The API's own `detail` message when there is one. The Norwegian
+    /// messages here cover what the API can't say: no `detail` in the
+    /// response, or no response at all.
     var errorDescription: String? {
         switch self {
-        case .unauthorized:
-            "You need to log in to do that."
-        case .notFound:
-            "Not found."
+        case .unauthorized(let detail):
+            detail ?? "Du må logge inn for å gjøre dette."
+        case .notFound(let detail):
+            detail ?? "Kunne ikke finne det du lette etter."
         case .server(let status, let detail):
-            // A 500 body is Starlette's HTML error page, so `detail` is nil and
-            // the raw status alone tells the user nothing actionable.
-            detail
-                ?? (status >= 500
-                    ? "The server ran into a problem (\(status)). Please try again."
-                    : "The server returned an error (\(status)).")
+            detail ?? Self.message(forStatus: status)
         case .decoding:
-            "The server sent something the app didn't understand."
+            "En feil skjedde ved henting av data."
         case .transport(let error):
-            error.localizedDescription
+            Self.message(forTransport: error)
+        }
+    }
+
+    private static func message(forStatus status: Int) -> String {
+        switch status {
+        case 403: "Du har ikke tilgang til dette."
+        case 413: "Bildet er for stort."
+        // A 500 body is Starlette's HTML error page, so there is no `detail`.
+        case 500...: "Noe gikk galt på serveren. Prøv på nytt."
+        default: "En ukjent feil skjedde."
+        }
+    }
+
+    /// `URLError`'s own descriptions follow the app's English development
+    /// region, so the common cases get a Norwegian message here.
+    private static func message(forTransport error: Error) -> String {
+        switch (error as? URLError)?.code {
+        case .notConnectedToInternet?, .networkConnectionLost?, .dataNotAllowed?:
+            "Ingen internettforbindelse. Prøv på nytt."
+        case .timedOut?:
+            "Serveren svarte ikke. Prøv på nytt."
+        case .cancelled?:
+            "Forespørselen ble avbrutt."
+        default:
+            "Kunne ikke koble til serveren. Prøv på nytt."
         }
     }
 }
@@ -243,19 +266,23 @@ actor APIClient {
         case 401:
             // Try once to refresh the session, then replay the request.
             guard allowRetry, await renewSession() else {
-                throw APIError.unauthorized
+                throw APIError.unauthorized(detail: Self.detail(in: data))
             }
             return try await sendRaw(
                 method, path, query: query, body: body, allowRetry: false
             )
 
         case 404:
-            throw APIError.notFound
+            throw APIError.notFound(detail: Self.detail(in: data))
 
         default:
-            let detail = try? Self.decoder.decode(APIErrorBody.self, from: data).detail
-            throw APIError.server(status: http.statusCode, detail: detail)
+            throw APIError.server(status: http.statusCode, detail: Self.detail(in: data))
         }
+    }
+
+    /// The `detail` message of an error response, when it has one.
+    private static func detail(in data: Data) -> String? {
+        try? decoder.decode(APIErrorBody.self, from: data).detail
     }
 
     /// Posts a pre-built multipart body, retrying once through `/renew` on a
@@ -293,15 +320,16 @@ actor APIClient {
         case 200..<300:
             return
         case 401:
-            guard allowRetry, await renewSession() else { throw APIError.unauthorized }
+            guard allowRetry, await renewSession() else {
+                throw APIError.unauthorized(detail: Self.detail(in: data))
+            }
             try await sendMultipart(
                 path, body: body, boundary: boundary, allowRetry: false
             )
         case 413:
             throw APIError.server(status: 413, detail: "Bildet er for stort.")
         default:
-            let detail = try? Self.decoder.decode(APIErrorBody.self, from: data).detail
-            throw APIError.server(status: http.statusCode, detail: detail)
+            throw APIError.server(status: http.statusCode, detail: Self.detail(in: data))
         }
     }
 
@@ -424,8 +452,8 @@ actor APIClient {
 
     // MARK: - Admin
     //
-    // Everything below requires the admin role; the backend answers 401 for
-    // anyone else, which surfaces as `APIError.unauthorized`.
+    // Everything below requires the admin role; the backend answers 403 for
+    // anyone else, which surfaces as `APIError.server(status: 403, …)`.
 
     /// Every member. Note the path is `api/members/` — the route is registered
     /// as `"s/"` on the `/api/member` prefix, so the plural is deliberate.

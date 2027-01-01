@@ -333,20 +333,8 @@ struct SignUpView: View {
         }
     }
 
-    /// The API's messages here are English; translate the ones the user can
-    /// actually trigger (taken e-mail, weak password).
+    /// The API's own message, such as a taken e-mail or a weak password.
     private func message(for error: Error) -> String {
-        let fallback = "Kunne ikke opprette kontoen."
-        guard let apiError = error as? APIError else { return fallback }
-
-        if case .server(let status, _) = apiError {
-            switch status {
-            case 409: return "E-postadressen er allerede i bruk."
-            case 400: return "Passordet er ikke sterkt nok."
-            case 422: return "Noen av opplysningene er ugyldige."
-            default: break
-            }
-        }
-        return apiError.errorDescription ?? fallback
+        (error as? APIError)?.errorDescription ?? "Kunne ikke opprette kontoen."
     }
 }

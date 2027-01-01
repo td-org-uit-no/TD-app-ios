@@ -100,7 +100,7 @@ final class SessionStore {
     /// Throws on failure so the editing view can keep the sheet open and show
     /// the reason; `loginError` is deliberately not reused for this.
     func updateMember(_ update: MemberUpdate) async throws {
-        guard isSignedIn else { throw APIError.unauthorized }
+        guard isSignedIn else { throw APIError.unauthorized() }
         isWorking = true
         defer { isWorking = false }
 
@@ -111,7 +111,7 @@ final class SessionStore {
     /// Changes the password. The backend keeps the existing session valid, so
     /// there's nothing to re-authenticate afterwards.
     func changePassword(current: String, new: String) async throws {
-        guard isSignedIn else { throw APIError.unauthorized }
+        guard isSignedIn else { throw APIError.unauthorized() }
         isWorking = true
         defer { isWorking = false }
 
